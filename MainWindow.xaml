@@ -1,0 +1,366 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="DeepCleaner.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="using:DeepCleaner.Models"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <Grid x:Name="RootGrid" Background="Transparent">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="48" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!--
+            自定义标题栏：
+            配合 ExtendsContentIntoTitleBar，让 SystemBackdrop 覆盖标题栏和内容区，
+            实现真正的“整窗云母/亚克力/模糊”效果。
+        -->
+        <Grid x:Name="AppTitleBar" Grid.Row="0" Padding="16,0,148,0">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <Border
+                    Width="28"
+                    Height="28"
+                    CornerRadius="8"
+                    Background="{ThemeResource AccentFillColorDefaultBrush}">
+                    <FontIcon Glyph="&#xE74D;" FontSize="14" Foreground="White" />
+                </Border>
+
+                <TextBlock
+                    Text="DeepCleaner"
+                    FontSize="14"
+                    FontWeight="SemiBold"
+                    VerticalAlignment="Center" />
+
+                <TextBlock
+                    Text="· 安全深度清理"
+                    FontSize="12"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <NavigationView
+            x:Name="NavView"
+            Grid.Row="1"
+            Background="Transparent"
+            PaneDisplayMode="Left"
+            IsPaneOpen="True"
+            OpenPaneLength="300"
+            IsPaneToggleButtonVisible="False"
+            IsSettingsVisible="False"
+            IsBackButtonVisible="Collapsed"
+            SelectionFollowsFocus="Disabled">
+
+            <!-- 让导航栏和内容区完全透明，SystemBackdrop 才能覆盖整窗 -->
+            <NavigationView.Resources>
+                <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="Transparent" />
+                <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="Transparent" />
+                <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
+                <SolidColorBrush x:Key="NavigationViewTopPaneBackground" Color="Transparent" />
+            </NavigationView.Resources>
+
+            <NavigationView.PaneCustomContent>
+                <StackPanel Margin="16,8,16,12" Spacing="10">
+
+                    <Button
+                        x:Name="ScanButton"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left"
+                        Padding="10,8"
+                        CornerRadius="8"
+                        Style="{StaticResource AccentButtonStyle}"
+                        Click="ScanButton_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Border
+                                Width="28"
+                                Height="28"
+                                CornerRadius="8"
+                                Background="#33FFFFFF">
+                                <FontIcon Glyph="&#xE721;" FontSize="14" Foreground="White" />
+                            </Border>
+                            <TextBlock Text="扫描系统垃圾" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button
+                        x:Name="CleanButton"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left"
+                        Padding="10,8"
+                        CornerRadius="8"
+                        Click="CleanButton_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Border
+                                Width="28"
+                                Height="28"
+                                CornerRadius="8"
+                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                <FontIcon Glyph="&#xE74D;" FontSize="14" />
+                            </Border>
+                            <TextBlock Text="清理选中项" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <Button
+                        x:Name="WinSxSButton"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left"
+                        Padding="10,8"
+                        CornerRadius="8"
+                        ToolTipService.ToolTip="使用微软 DISM 清理过期组件，不直接删除 WinSxS 文件"
+                        Click="WinSxSButton_Click">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <Border
+                                Width="28"
+                                Height="28"
+                                CornerRadius="8"
+                                Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                <FontIcon Glyph="&#xE90F;" FontSize="14" />
+                            </Border>
+                            <TextBlock Text="WinSxS 安全清理" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+
+                    <TextBlock
+                        Text="仅扫描硬编码白名单目录"
+                        FontSize="12"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        TextWrapping="Wrap"
+                        Margin="4,4,4,0" />
+                </StackPanel>
+            </NavigationView.PaneCustomContent>
+
+            <NavigationView.PaneFooter>
+                <StackPanel Margin="16,10,16,18" Spacing="10">
+
+                    <ComboBox
+                        x:Name="BackdropComboBox"
+                        Header="背景材质"
+                        SelectedIndex="0"
+                        HorizontalAlignment="Stretch"
+                        SelectionChanged="BackdropComboBox_SelectionChanged">
+                        <ComboBoxItem Content="云母 (Mica)" Tag="mica" />
+                        <ComboBoxItem Content="亚克力 (Acrylic)" Tag="acrylic" />
+                        <ComboBoxItem Content="模糊 (Blur)" Tag="blur" />
+                    </ComboBox>
+
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ProgressRing
+                            x:Name="BusyRing"
+                            Width="18"
+                            Height="18"
+                            IsActive="False" />
+
+                        <TextBlock
+                            x:Name="StatusText"
+                            Text="就绪"
+                            VerticalAlignment="Center"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <TextBlock
+                        Text="安全策略：不抢权限、不停服务、不删系统组件"
+                        FontSize="12"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </NavigationView.PaneFooter>
+
+            <NavigationView.Content>
+                <Grid Margin="32,16,32,20">
+
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Spacing="4">
+                        <TextBlock
+                            Text="深度清理（安全模式）"
+                            Style="{StaticResource TitleTextBlockStyle}" />
+
+                        <TextBlock
+                            x:Name="SummaryText"
+                            Text="点击左侧“扫描系统垃圾”开始。"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <InfoBar
+                        x:Name="AdminInfoBar"
+                        Grid.Row="1"
+                        IsOpen="False"
+                        Severity="Warning"
+                        Title="需管理员权限"
+                        Message="部分系统目录无法访问或清理。请右键以管理员身份运行本程序；程序不会自行提权。"
+                        Margin="0,12,0,0" />
+
+                    <Grid Grid.Row="2" Margin="14,18,14,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="48" />
+                            <ColumnDefinition Width="190" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="120" />
+                        </Grid.ColumnDefinitions>
+
+                        <CheckBox
+                            x:Name="SelectAllCheckBox"
+                            Grid.Column="0"
+                            Width="32"
+                            Height="32"
+                            MinWidth="0"
+                            Padding="0"
+                            IsThreeState="False"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Center"
+                            AutomationProperties.Name="全选或取消全选"
+                            Click="SelectAllCheckBox_Click" />
+
+                        <TextBlock
+                            Grid.Column="1"
+                            Text="类别"
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            VerticalAlignment="Center" />
+
+                        <TextBlock
+                            Grid.Column="2"
+                            Text="路径"
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            VerticalAlignment="Center" />
+
+                        <TextBlock
+                            Grid.Column="3"
+                            Text="大小"
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center" />
+                    </Grid>
+
+                    <ListView
+                        x:Name="CleanListView"
+                        Grid.Row="3"
+                        ItemsSource="{x:Bind Items}"
+                        SelectionMode="None"
+                        ScrollViewer.HorizontalScrollMode="Disabled"
+                        ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+
+                        <ListView.ItemContainerStyle>
+                            <Style TargetType="ListViewItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="MinHeight" Value="48" />
+                                <Setter Property="Margin" Value="0,0,0,8" />
+                            </Style>
+                        </ListView.ItemContainerStyle>
+
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="models:CleanItem">
+                                <Border
+                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                    CornerRadius="8"
+                                    Padding="14,12">
+
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="48" />
+                                            <ColumnDefinition Width="190" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="120" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <CheckBox
+                                            Grid.Column="0"
+                                            Width="32"
+                                            MinWidth="0"
+                                            Padding="0"
+                                            VerticalAlignment="Center"
+                                            IsChecked="{x:Bind IsSelected, Mode=TwoWay}"
+                                            AutomationProperties.Name="选择此清理项" />
+
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            Text="{x:Bind Category}"
+                                            ToolTipService.ToolTip="{x:Bind Category}"
+                                            VerticalAlignment="Center"
+                                            TextTrimming="CharacterEllipsis"
+                                            Margin="0,0,12,0" />
+
+                                        <StackPanel
+                                            Grid.Column="2"
+                                            VerticalAlignment="Center"
+                                            Margin="0,0,12,0">
+
+                                            <TextBlock
+                                                Text="{x:Bind Path}"
+                                                TextTrimming="CharacterEllipsis"
+                                                ToolTipService.ToolTip="{x:Bind Path}" />
+
+                                            <TextBlock
+                                                Text="{x:Bind FileCountText}"
+                                                FontSize="12"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
+
+                                        <TextBlock
+                                            Grid.Column="3"
+                                            Text="{x:Bind SizeText}"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            FontWeight="SemiBold" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+
+                    <Border
+                        Grid.Row="4"
+                        Margin="0,18,0,0"
+                        Background="#CC1B1B1B"
+                        CornerRadius="8"
+                        Padding="16,12">
+
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="170" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock
+                                Text="运行日志"
+                                Foreground="#FF9E9E9E"
+                                FontSize="13"
+                                Margin="0,0,0,8" />
+
+                            <TextBox
+                                x:Name="LogBox"
+                                Grid.Row="1"
+                                IsReadOnly="True"
+                                AcceptsReturn="True"
+                                TextWrapping="Wrap"
+                                FontFamily="Consolas"
+                                FontSize="13"
+                                Foreground="#FFE6E6E6"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Padding="0"
+                                IsSpellCheckEnabled="False"
+                                ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                        </Grid>
+                    </Border>
+
+                </Grid>
+            </NavigationView.Content>
+        </NavigationView>
+    </Grid>
+</Window>

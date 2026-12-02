@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+		<TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+		<SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+
+		<RootNamespace>DeepCleaner</RootNamespace>
+		<AssemblyName>DeepCleaner</AssemblyName>
+
+		<ApplicationManifest>app.manifest</ApplicationManifest>
+
+		<Platforms>x86;x64;ARM64</Platforms>
+		<RuntimeIdentifiers>win-x86;win-x64;win-arm64</RuntimeIdentifiers>
+
+		<UseWinUI>true</UseWinUI>
+		<Nullable>enable</Nullable>
+
+		<!-- 关键 1：禁用自动 Main 生成，我们要用自己的 Program.cs 抓虫 -->
+		<DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+
+		<!-- 关键 2：未打包 + 自包含 -->
+		<EnableMsixTooling>false</EnableMsixTooling>
+		<WindowsPackageType>None</WindowsPackageType>
+		<WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+		<SelfContained>true</SelfContained>
+		<RuntimeIdentifier>win-x64</RuntimeIdentifier>
+
+		<!-- 关键 3：禁用一切可能干扰的底层优化 -->
+		<PublishTrimmed>false</PublishTrimmed>
+		<PublishAot>false</PublishAot>
+		<WindowsAppSDKBootstrapAutoInitialize>false</WindowsAppSDKBootstrapAutoInitialize>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<Content Include="Assets\SplashScreen.png" />
+		<Content Include="Assets\Square150x150Logo.png" />
+		<Content Include="Assets\Square44x44Logo.png" />
+		<Content Include="Assets\StoreLogo.png" />
+		<Content Include="Assets\Wide310x150Logo.png" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.WindowsAppSDK" Version="1.7.260224002" />
+	</ItemGroup>
+
+</Project>
